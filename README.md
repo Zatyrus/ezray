@@ -9,33 +9,32 @@ from ezray import MultiCoreExecutionTool
 import ray
 
 # configure ezray
-instance_metadata:dict = {
-    'num_cpus': 4,              # number of cpus to use
-    'num_gpus': 0,              # number of gpus to use
-    'address': None,            # remote cluster address. None for local.
-    }
+instance_metadata: dict = {
+    "num_cpus": 4,  # number of cpus to use
+    "num_gpus": 0,  # number of gpus to use
+    "address": None,  # remote cluster address. None for local.
+}
 
 # setup ezray
-MultiCore = MultiCoreExecutionTool(instance_metadata = instance_metadata)
+MultiCore = MultiCoreExecutionTool(instance_metadata=instance_metadata)
 
 # launch ray dashboard (optional)
 MultiCore.launch_dashboard()
 
+
 # define any task
-def do_something(foo:int, bar:int) -> int:
+def do_something(foo: int, bar: int) -> int:
     return foo + bar
+
 
 # or use a ray.remote object
 @ray.remote
-def do_something_remote(foo:int, bar:int) -> int:
+def do_something_remote(foo: int, bar: int) -> int:
     return foo - bar
 
+
 # prepare your data in a dictionary. They keys work as identifiers, while the values should be dictionaries matching the function signature.
-data = {
-    1:{'foo' : 0, 'bar' : 1},
-    2:{'foo' : 1, 'bar' : 2},
-    3:{'foo' : 2, 'bar' : 3}
-    }
+data = {1: {"foo": 0, "bar": 1}, 2: {"foo": 1, "bar": 2}, 3: {"foo": 2, "bar": 3}}
 
 # pass the data to ezray
 MultiCore.update_data(data)

@@ -1,5 +1,5 @@
 ## Dependencies:
-from typing import Any, Dict, Tuple
+from typing import Any
 
 import psutil
 import ray
@@ -26,21 +26,22 @@ class Listener:
             DEBUG (bool, optional): Flag to enable debugging. Defaults to False.
         """
         self._DEBUG = DEBUG
-        
+
     ## DEBUG Property and Setter
     # currently a placeholder
     @property
     def DEBUG(self) -> bool:
         return self._DEBUG
+
     @DEBUG.setter
     def DEBUG(self, value: bool):
         if not isinstance(value, bool):
-            raise ValueError("DEBUG must be a boolean value.")
+            raise TypeError("DEBUG must be a boolean value.")
         self._DEBUG = value
 
     def compose_listener(
-        self, object_references: Dict[ray.ObjectRef, int], verbose: bool = True
-    ) -> Tuple[bool, Dict[int, Any]]:
+        self, object_references: dict[ray.ObjectRef, int], verbose: bool = True
+    ) -> tuple[bool, dict[int, Any]]:
         """Listenes to and reports on the ray progress and system CPU and Memory. Retrieves results of successful tasks.
 
         Args:
@@ -80,7 +81,7 @@ class Listener:
             )
 
             # setup collection list
-            pending_states: list = list(object_references.keys())
+            pending_states: list = list(object_references)
             finished_states: list = []
 
             if self._DEBUG:
@@ -143,8 +144,8 @@ class Listener:
             return False, None
 
     def silent(
-        self, object_references: Dict[ray.ObjectRef, int]
-    ) -> Tuple[bool, Dict[int, Any]]:
+        self, object_references: dict[ray.ObjectRef, int]
+    ) -> tuple[bool, dict[int, Any]]:
         """Silently listenes to the ray progress and retrieves the results.
 
         Args:
@@ -157,8 +158,8 @@ class Listener:
         return self.compose_listener(object_references, verbose=False)
 
     def verbose(
-        self, object_references: Dict[ray.ObjectRef, int]
-    ) -> Tuple[bool, Dict[int, Any]]:
+        self, object_references: dict[ray.ObjectRef, int]
+    ) -> tuple[bool, dict[int, Any]]:
         """Listenes to and reports on the ray progress and system CPU and Memory. Retrieves results of successful tasks.
 
         Args:

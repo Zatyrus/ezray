@@ -138,7 +138,8 @@
         
         </head>
         <body class="vscode-body vscode-light">
-            <h1 id="get-started">Get Started</h1>
+            <span id="markdown-mermaid" aria-hidden="true" data-config="{&quot;darkModeTheme&quot;:&quot;vscode&quot;,&quot;lightModeTheme&quot;:&quot;vscode&quot;,&quot;maxTextSize&quot;:50000,&quot;clickDrag&quot;:&quot;alt&quot;,&quot;showControls&quot;:&quot;onHoverOrFocus&quot;,&quot;resizable&quot;:true,&quot;maxHeight&quot;:&quot;&quot;}"></span>
+				<h1 id="get-started">Get Started</h1>
 <pre><code class="language-powershell">pip install ezray
 </code></pre>
 <h1 id="quick-start-guide">Quick Start Guide</h1>
@@ -146,33 +147,32 @@
 <span class="hljs-keyword">import</span> ray
 
 <span class="hljs-comment"># configure ezray</span>
-instance_metadata:<span class="hljs-built_in">dict</span> = {
-    <span class="hljs-string">&#x27;num_cpus&#x27;</span>: <span class="hljs-number">4</span>,              <span class="hljs-comment"># number of cpus to use</span>
-    <span class="hljs-string">&#x27;num_gpus&#x27;</span>: <span class="hljs-number">0</span>,              <span class="hljs-comment"># number of gpus to use</span>
-    <span class="hljs-string">&#x27;address&#x27;</span>: <span class="hljs-literal">None</span>,            <span class="hljs-comment"># remote cluster address. None for local.</span>
-    }
+instance_metadata: <span class="hljs-built_in">dict</span> = {
+    <span class="hljs-string">&quot;num_cpus&quot;</span>: <span class="hljs-number">4</span>,  <span class="hljs-comment"># number of cpus to use</span>
+    <span class="hljs-string">&quot;num_gpus&quot;</span>: <span class="hljs-number">0</span>,  <span class="hljs-comment"># number of gpus to use</span>
+    <span class="hljs-string">&quot;address&quot;</span>: <span class="hljs-literal">None</span>,  <span class="hljs-comment"># remote cluster address. None for local.</span>
+}
 
 <span class="hljs-comment"># setup ezray</span>
-MultiCore = MultiCoreExecutionTool(instance_metadata = instance_metadata)
+MultiCore = MultiCoreExecutionTool(instance_metadata=instance_metadata)
 
 <span class="hljs-comment"># launch ray dashboard (optional)</span>
 MultiCore.launch_dashboard()
 
+
 <span class="hljs-comment"># define any task</span>
-<span class="hljs-keyword">def</span> <span class="hljs-title function_">do_something</span>(<span class="hljs-params">foo:<span class="hljs-built_in">int</span>, bar:<span class="hljs-built_in">int</span></span>) -&gt; <span class="hljs-built_in">int</span>:
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">do_something</span>(<span class="hljs-params">foo: <span class="hljs-built_in">int</span>, bar: <span class="hljs-built_in">int</span></span>) -&gt; <span class="hljs-built_in">int</span>:
     <span class="hljs-keyword">return</span> foo + bar
+
 
 <span class="hljs-comment"># or use a ray.remote object</span>
 <span class="hljs-meta">@ray.remote</span>
-<span class="hljs-keyword">def</span> <span class="hljs-title function_">do_something_remote</span>(<span class="hljs-params">foo:<span class="hljs-built_in">int</span>, bar:<span class="hljs-built_in">int</span></span>) -&gt; <span class="hljs-built_in">int</span>:
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">do_something_remote</span>(<span class="hljs-params">foo: <span class="hljs-built_in">int</span>, bar: <span class="hljs-built_in">int</span></span>) -&gt; <span class="hljs-built_in">int</span>:
     <span class="hljs-keyword">return</span> foo - bar
 
+
 <span class="hljs-comment"># prepare your data in a dictionary. They keys work as identifiers, while the values should be dictionaries matching the function signature.</span>
-data = {
-    <span class="hljs-number">1</span>:{<span class="hljs-string">&#x27;foo&#x27;</span> : <span class="hljs-number">0</span>, <span class="hljs-string">&#x27;bar&#x27;</span> : <span class="hljs-number">1</span>},
-    <span class="hljs-number">2</span>:{<span class="hljs-string">&#x27;foo&#x27;</span> : <span class="hljs-number">1</span>, <span class="hljs-string">&#x27;bar&#x27;</span> : <span class="hljs-number">2</span>},
-    <span class="hljs-number">3</span>:{<span class="hljs-string">&#x27;foo&#x27;</span> : <span class="hljs-number">2</span>, <span class="hljs-string">&#x27;bar&#x27;</span> : <span class="hljs-number">3</span>}
-    }
+data = {<span class="hljs-number">1</span>: {<span class="hljs-string">&quot;foo&quot;</span>: <span class="hljs-number">0</span>, <span class="hljs-string">&quot;bar&quot;</span>: <span class="hljs-number">1</span>}, <span class="hljs-number">2</span>: {<span class="hljs-string">&quot;foo&quot;</span>: <span class="hljs-number">1</span>, <span class="hljs-string">&quot;bar&quot;</span>: <span class="hljs-number">2</span>}, <span class="hljs-number">3</span>: {<span class="hljs-string">&quot;foo&quot;</span>: <span class="hljs-number">2</span>, <span class="hljs-string">&quot;bar&quot;</span>: <span class="hljs-number">3</span>}}
 
 <span class="hljs-comment"># pass the data to ezray</span>
 MultiCore.update_data(data)

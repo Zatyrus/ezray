@@ -1,11 +1,12 @@
 ## Dependencies:
+import datetime
 import json
 import webbrowser
-import datetime
+from collections.abc import Callable
 from copy import deepcopy
-from typing import Any, Callable, Dict, List, Tuple, Union, Optional
-
 from pprint import pprint
+from typing import Any
+
 import psutil
 import ray
 
@@ -27,21 +28,21 @@ except Exception as _:
     pass
 
 ## loal
-from .scheduler import Scheduler
 from .listener import Listener
+from .scheduler import Scheduler
 
 
 # %% Multi Core Execution Main
 class MultiCoreExecutionTool:
-    _RuntimeData: Dict[Any, Dict[Any, Any]]
-    _RuntimeResults: Dict[Any, Dict[str, Any]]
-    _RuntimeArchive: Dict[str, Dict[Any, Dict[str, Any]]]
-    _RuntimeData_ref: Dict[Any, ray.ObjectRef]
+    _RuntimeData: dict[Any, dict[Any, Any]]
+    _RuntimeResults: dict[Any, dict[str, Any]]
+    _RuntimeArchive: dict[str, dict[Any, dict[str, Any]]]
+    _RuntimeData_ref: dict[Any, ray.ObjectRef]
 
-    _RuntimeMetadata: Dict[str, Any]
+    _RuntimeMetadata: dict[str, Any]
 
-    _RuntimeContext: Optional[Union[ray.runtime_context.RuntimeContext, Any]]
-    _DashboardURL: Optional[str]
+    _RuntimeContext: ray.runtime_context.RuntimeContext | Any | None
+    _DashboardURL: str | None
 
     _AutoLaunchDashboard: bool
     _silent: bool
@@ -55,37 +56,37 @@ class MultiCoreExecutionTool:
 
     ## Runtime Data
     @property
-    def RuntimeData(self) -> Dict[Any, Dict[Any, Any]]:
+    def RuntimeData(self) -> dict[Any, dict[Any, Any]]:
         return self._RuntimeData
 
     @RuntimeData.setter
-    def RuntimeData(self, value: Dict[Any, Dict[Any, Any]]) -> None:
+    def RuntimeData(self, value: dict[Any, dict[Any, Any]]) -> None:
         self._RuntimeData = value
 
     @RuntimeData.deleter
     def RuntimeData(self) -> None:
         del self._RuntimeData
-        
+
     # RuntimeData Reference
     @property
-    def RuntimeData_ref(self) -> Dict[Any, ray.ObjectRef]:
+    def RuntimeData_ref(self) -> dict[Any, ray.ObjectRef]:
         return self._RuntimeData_ref
-    
+
     @RuntimeData_ref.setter
-    def RuntimeData_ref(self, value: Dict[Any, ray.ObjectRef]) -> None:
+    def RuntimeData_ref(self, value: dict[Any, ray.ObjectRef]) -> None:
         self._RuntimeData_ref = value
-        
+
     @RuntimeData_ref.deleter
     def RuntimeData_ref(self) -> None:
         del self._RuntimeData_ref
 
     ## Runtime Results
     @property
-    def RuntimeResults(self) -> Dict[Any, Dict[str, Any]]:
+    def RuntimeResults(self) -> dict[Any, dict[str, Any]]:
         return self._RuntimeResults
 
     @RuntimeResults.setter
-    def RuntimeResults(self, value: Dict[Any, Dict[str, Any]]) -> None:
+    def RuntimeResults(self, value: dict[Any, dict[str, Any]]) -> None:
         raise ValueError(
             "RuntimeResults is read-only. Use update_data() to reset the results."
         )
@@ -96,13 +97,11 @@ class MultiCoreExecutionTool:
 
     ## Runtime Context
     @property
-    def RuntimeContext(self) -> Optional[ray.runtime_context.RuntimeContext]:
+    def RuntimeContext(self) -> ray.runtime_context.RuntimeContext | None:
         return self._RuntimeContext
 
     @RuntimeContext.setter
-    def RuntimeContext(
-        self, value: Optional[ray.runtime_context.RuntimeContext]
-    ) -> None:
+    def RuntimeContext(self, value: ray.runtime_context.RuntimeContext | None) -> None:
         self._RuntimeContext = value
 
     @RuntimeContext.deleter
@@ -111,11 +110,11 @@ class MultiCoreExecutionTool:
 
     ## Runtime Metadata
     @property
-    def RuntimeMetadata(self) -> Dict[str, Any]:
+    def RuntimeMetadata(self) -> dict[str, Any]:
         return self._RuntimeMetadata
 
     @RuntimeMetadata.setter
-    def RuntimeMetadata(self, value: Dict[str, Any]) -> None:
+    def RuntimeMetadata(self, value: dict[str, Any]) -> None:
         self._RuntimeMetadata = value
 
     @RuntimeMetadata.deleter
@@ -124,11 +123,11 @@ class MultiCoreExecutionTool:
 
     ## Runtime Node Metadata
     @property
-    def NodeMetadata(self) -> Dict[str, Any]:
+    def NodeMetadata(self) -> dict[str, Any]:
         return self._NodeMetadata
 
     @NodeMetadata.setter
-    def NodeMetadata(self, value: Dict[str, Any]) -> None:
+    def NodeMetadata(self, value: dict[str, Any]) -> None:
         self._NodeMetadata = value
         self.__update_RuntimeMetadata__(NodeMetadata=value)
 
@@ -138,11 +137,11 @@ class MultiCoreExecutionTool:
 
     ## Runtime Archive
     @property
-    def RuntimeArchive(self) -> Dict[str, Dict[Any, Dict[str, Any]]]:
+    def RuntimeArchive(self) -> dict[str, dict[Any, dict[str, Any]]]:
         return self._RuntimeArchive
 
     @RuntimeArchive.setter
-    def RuntimeArchive(self, value: Dict[str, Dict[Any, Dict[str, Any]]]) -> None:
+    def RuntimeArchive(self, value: dict[str, dict[Any, dict[str, Any]]]) -> None:
         self._RuntimeArchive = value
 
     @RuntimeArchive.deleter
@@ -151,11 +150,11 @@ class MultiCoreExecutionTool:
 
     ## Dashboard URL
     @property
-    def DashboardURL(self) -> Optional[str]:
+    def DashboardURL(self) -> str | None:
         return self._DashboardURL
 
     @DashboardURL.setter
-    def DashboardURL(self, value: Optional[str]) -> None:
+    def DashboardURL(self, value: str | None) -> None:
         self._DashboardURL = value
         self.__update_RuntimeMetadata__(DashboardURL=value)
 
@@ -264,7 +263,7 @@ class MultiCoreExecutionTool:
         del self._AutoArchive
 
     def __init__(
-        self, RuntimeData: Dict[Any, Dict[Any, Any]] = {}, /, **kwargs
+        self, RuntimeData: dict[Any, dict[Any, Any]] = {}, /, **kwargs
     ) -> None:
         """Constructor for the MultiCoreExecutionTool class.
 
@@ -297,7 +296,7 @@ class MultiCoreExecutionTool:
                 setattr(self, key, value)
 
         ## set the debug flag
-        if "DEBUG" in kwargs.keys():
+        if "DEBUG" in kwargs:
             self._DEBUG = kwargs["DEBUG"]
             if self._DEBUG:
                 print("Debug mode is enabled. Using verbose mode.")
@@ -306,7 +305,7 @@ class MultiCoreExecutionTool:
         self.__post_init__(RuntimeData, **kwargs)
 
     def __post_init__(
-        self, RuntimeData: Dict[Any, Dict[Any, Any]], /, **kwargs
+        self, RuntimeData: dict[Any, dict[Any, Any]], /, **kwargs
     ) -> None:
         """Post initialization method for the MultiCoreExecutionTool class. Handles routine initialization tasks.
 
@@ -322,7 +321,7 @@ class MultiCoreExecutionTool:
 
     # %% Class methods
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> "MultiCoreExecutionTool":
+    def from_dict(cls, data: dict[str, Any]) -> "MultiCoreExecutionTool":
         """Convenience method to create a MultiCoreExecutionTool object from a dictionary.
 
         Returns:
@@ -348,7 +347,7 @@ class MultiCoreExecutionTool:
     def __setup_wrapper__(self) -> Callable:
         @ray.remote(**self._RuntimeMetadata["task_metadata"])  # type: ignore
         def __method_wrapper__(
-            method: Callable, input: Dict[Any, Any]
+            method: Callable, input: dict[Any, Any]
         ) -> ray.remote_function.RemoteFunction:
             """Ray wrapper for arbitrary function logic.
 
@@ -364,9 +363,7 @@ class MultiCoreExecutionTool:
         return __method_wrapper__  # type: ignore
 
     # %% Main Backend
-    def __run__(
-        self, worker: Union[Callable, ray.remote_function.RemoteFunction]
-    ) -> bool:
+    def __run__(self, worker: Callable | ray.remote_function.RemoteFunction) -> bool:
         """Main execution method for the MultiCoreExecutionTool class. Runs the provided worker on the provided data.
 
         Args:
@@ -384,9 +381,9 @@ class MultiCoreExecutionTool:
 
     def __batch__(
         self,
-        worker: Union[Callable, ray.remote_function.RemoteFunction],
+        worker: Callable | ray.remote_function.RemoteFunction,
         *,
-        runIDs: Union[int, List[Any], str] = "all",
+        runIDs: int | list[Any] | str = "all",
     ) -> bool:
         """Batch execution method for the MultiCoreExecutionTool class. Runs the provided worker on the provided data.
 
@@ -482,12 +479,12 @@ class MultiCoreExecutionTool:
 
     def __multicore_workflow__(
         self,
-        worker: Union[Callable, ray.remote_function.RemoteFunction],
-        schedule: List[Any],
+        worker: Callable | ray.remote_function.RemoteFunction,
+        schedule: list[Any],
         listener: Callable,
         scheduler: Callable,
-        coreLogic: Optional[Callable],
-    ) -> Tuple[bool, Dict[int, Any]]:
+        coreLogic: Callable | None,
+    ) -> tuple[bool, dict[int, Any]]:
         """Workflow for the MultiCoreExecutionTool class. Handles the main execution logic.
 
         Args:
@@ -526,8 +523,8 @@ class MultiCoreExecutionTool:
     ##### API #####
     # %% Main Execution
     def run(
-        self, worker: Union[Callable, ray.remote_function.RemoteFunction]
-    ) -> Union[bool, Dict[Any, Dict[str, Any]]]:
+        self, worker: Callable | ray.remote_function.RemoteFunction
+    ) -> bool | dict[Any, dict[str, Any]]:
         """Run API for the MultiCoreExecutionTool class. Main API for running the provided worker on the provided data.
 
         Args:
@@ -554,10 +551,10 @@ class MultiCoreExecutionTool:
 
     def batch(
         self,
-        worker: Union[Callable, ray.remote_function.RemoteFunction],
+        worker: Callable | ray.remote_function.RemoteFunction,
         *,
-        runIDs: Union[int, List[Any], str] = "all",
-    ) -> Union[bool, Dict[Any, Dict[str, Any]]]:
+        runIDs: int | list[Any] | str = "all",
+    ) -> bool | dict[Any, dict[str, Any]]:
         """Batch API for the MultiCoreExecutionTool class. Main API for running the provided worker on the provided data.
 
         Args:
@@ -595,7 +592,7 @@ class MultiCoreExecutionTool:
             assert self.__initialize_ray_cluster__()
         except Exception as e:
             print(f"Error: {e}")
-            return None
+            return
 
     def shutdown(self) -> None:
         """Shutdown the Ray cluster.
@@ -630,7 +627,7 @@ class MultiCoreExecutionTool:
         return self.__launch_dashboard__()
 
     # %% Runtime Data Control
-    def update_data(self, RuntimeData: Dict[Any, Dict[Any, Any]]) -> None:
+    def update_data(self, RuntimeData: dict[Any, dict[Any, Any]]) -> None:
         """Update the RuntimeData with the provided data.
 
         Args:
@@ -688,7 +685,7 @@ class MultiCoreExecutionTool:
             print("Metadata updated.")
 
     def __offload_on_init__(
-        self, RuntimeData: Optional[Dict[Any, Dict[Any, Any]]]
+        self, RuntimeData: dict[Any, dict[Any, Any]] | None
     ) -> None:
         """Offload RuntimeData items to ray cluster on initialization if RuntimeData is provided.
 
@@ -706,7 +703,7 @@ class MultiCoreExecutionTool:
             print(
                 'No Runtime Data provided. Use the "update_data()" method to update the Runtime Data prior to running methods.'
             )
-            return None
+            return
 
         ## Set RuntimeData
         self._RuntimeData = RuntimeData
@@ -737,8 +734,8 @@ class MultiCoreExecutionTool:
         self._DashboardURL = f"http://{RuntimeContext.dashboard_url}/"
         self._NodeMetadata = RuntimeContext.address_info  # type: ignore
         self.__update_RuntimeMetadata__(
-            NodeMetadata=RuntimeContext.address_info, # type: ignore
-            DashboardURL=self._DashboardURL,  
+            NodeMetadata=RuntimeContext.address_info,  # type: ignore
+            DashboardURL=self._DashboardURL,
         )
 
         # dashboard
@@ -818,7 +815,7 @@ class MultiCoreExecutionTool:
             return False
 
     # %% Runtime Data Handling
-    def __setup_schedule__(self) -> List[Any]:
+    def __setup_schedule__(self) -> list[Any]:
         """Bundle the RuntimeData keys into a list for scheduling.
 
         Returns:
@@ -826,17 +823,15 @@ class MultiCoreExecutionTool:
         """
         return [k for k, v in self._RuntimeResults.items() if v["status"] == "pending"]
 
-    def __setup_RuntimeResults__(self) -> Dict[int, Dict[str, Any]]:
+    def __setup_RuntimeResults__(self) -> dict[int, dict[str, Any]]:
         """Setup the RuntimeResults dictionary.
 
         Returns:
             Dict[int,Dict[str,Any]]: Dictionary containing the results of the execution
         """
-        return {
-            k: {"result": None, "status": "pending"} for k in self._RuntimeData.keys()
-        }
+        return {k: {"result": None, "status": "pending"} for k in self._RuntimeData}
 
-    def __setup_RuntimeArchive__(self) -> Dict[str, Dict[int, Dict[str, Any]]]:
+    def __setup_RuntimeArchive__(self) -> dict[str, dict[int, dict[str, Any]]]:
         """Setup the RuntimeArchive dictionary.
 
         Returns:
@@ -844,7 +839,7 @@ class MultiCoreExecutionTool:
         """
         return {}
 
-    def __offload_data__(self) -> Dict[int, ray.ObjectRef]:
+    def __offload_data__(self) -> dict[int, ray.ObjectRef]:
         """Offload the RuntimeData to the ray cluster.
 
         Returns:
@@ -864,7 +859,7 @@ class MultiCoreExecutionTool:
             print("Moving results to RuntimeArchive...")
 
         # set status to archived
-        for k, v in self._RuntimeResults.items():
+        for v in self._RuntimeResults.values():
             if v["status"] == "completed":
                 v["status"] = "archived"
             if v["status"] == "retrieved":
@@ -879,7 +874,7 @@ class MultiCoreExecutionTool:
         # reset results
         self._RuntimeResults = self.__setup_RuntimeResults__()
 
-    def __update_data__(self, RuntimeData: Dict[Any, Dict[Any, Any]]) -> None:
+    def __update_data__(self, RuntimeData: dict[Any, dict[Any, Any]]) -> None:
         """Update the RuntimeData with the provided data and offload the data to the ray cluster.
 
         Args:
@@ -1031,9 +1026,7 @@ class MultiCoreExecutionTool:
         Returns:
             bool: True if the function is ray compatible. False otherwise.
         """
-        if isinstance(func, ray.remote_function.RemoteFunction):
-            return True
-        return False
+        return bool(isinstance(func, ray.remote_function.RemoteFunction))
 
     def __is_initalized__(self) -> bool:
         """Check of the Ray cluster is initialized.
@@ -1053,7 +1046,7 @@ class MultiCoreExecutionTool:
         """
         if self._DEBUG:
             print("Checking for pending results...")
-        return any([v["status"] == "pending" for k, v in self._RuntimeResults.items()])
+        return any(v["status"] == "pending" for v in self._RuntimeResults.values())
 
     def __all_results_pending__(self) -> bool:
         """Check if all results are pending.
@@ -1063,7 +1056,7 @@ class MultiCoreExecutionTool:
         """
         if self._DEBUG:
             print("Checking if all results are pending...")
-        return all([v["status"] == "pending" for k, v in self._RuntimeResults.items()])
+        return all(v["status"] == "pending" for v in self._RuntimeResults.values())
 
     def __has_completed_results__(self) -> bool:
         """Check if there are completed results.
@@ -1073,9 +1066,7 @@ class MultiCoreExecutionTool:
         """
         if self._DEBUG:
             print("Checking for completed results...")
-        return any(
-            [v["status"] == "completed" for k, v in self._RuntimeResults.items()]
-        )
+        return any(v["status"] == "completed" for v in self._RuntimeResults.values())
 
     def __all_results_retrieved__(self) -> bool:
         """Check if all results are retrieved.
@@ -1085,11 +1076,9 @@ class MultiCoreExecutionTool:
         """
         if self._DEBUG:
             print("Checking if all results are retrieved...")
-        return all(
-            [v["status"] == "retrieved" for k, v in self._RuntimeResults.items()]
-        )
+        return all(v["status"] == "retrieved" for v in self._RuntimeResults.values())
 
-    def __RunIDs_in_RuntimeData__(self, RunIDs: Union[int, List[Any], str]) -> bool:
+    def __RunIDs_in_RuntimeData__(self, RunIDs: int | list[Any] | str) -> bool:
         """Check if the provided RunIDs are in the RuntimeData.
 
         Args:
@@ -1102,7 +1091,7 @@ class MultiCoreExecutionTool:
             print("Checking if RunIDs are in RuntimeData...")
         if isinstance(RunIDs, int):
             return RunIDs < len(self._RuntimeData)
-        return all([k in self._RuntimeData.keys() for k in RunIDs])
+        return all(k in self._RuntimeData for k in RunIDs)
 
     def retreive_data(self) -> bool:
         """Retreive the RuntimeData.
@@ -1130,7 +1119,7 @@ class MultiCoreExecutionTool:
 
         return True
 
-    def get_results(self) -> Dict[Any, Dict[str, Any]]:
+    def get_results(self) -> dict[Any, dict[str, Any]]:
         """Returns RuntimeResults.
 
         Returns:
@@ -1157,7 +1146,7 @@ class MultiCoreExecutionTool:
             print('No results found. Use the "run()" method to get results.')
             return {}
 
-    def get_archive(self) -> Dict[str, Dict[Any, Dict[str, Any]]]:
+    def get_archive(self) -> dict[str, dict[Any, dict[str, Any]]]:
         """Returns RuntimeArchive.
 
         Returns:
@@ -1167,7 +1156,7 @@ class MultiCoreExecutionTool:
             print("Fetching Archive...")
         return deepcopy(self._RuntimeArchive)
 
-    def get_archive_keys(self) -> List[str]:
+    def get_archive_keys(self) -> list[str]:
         """Returns the keys of the RuntimeArchive.
 
         Returns:
@@ -1175,11 +1164,11 @@ class MultiCoreExecutionTool:
         """
         if self._DEBUG:
             print("Fetching Archive Keys...")
-        return list(self._RuntimeArchive.keys())
+        return list(self._RuntimeArchive)
 
     def get_all_results(
         self,
-    ) -> Tuple[Dict[Any, Dict[str, Any]], Dict[str, Dict[Any, Dict[str, Any]]]]:
+    ) -> tuple[dict[Any, dict[str, Any]], dict[str, dict[Any, dict[str, Any]]]]:
         """Returns RuntimeResults and RuntimeArchive.
 
         Returns:
@@ -1204,7 +1193,7 @@ class MultiCoreExecutionTool:
             print(f"Error: {e}")
             return False
 
-    def next(self) -> Union[bool, Dict[str, Dict[Any, Any]]]:
+    def next(self) -> bool | dict[str, dict[Any, Any]]:
         if self._DEBUG:
             print("Moving to next task...")
 
@@ -1216,7 +1205,7 @@ class MultiCoreExecutionTool:
         try:
             # handle SingleShot mode <- is exclusive from AutoArchive
             if self._SingleShot:
-                current_results: Dict[str, Dict[Any, Any]] = deepcopy(
+                current_results: dict[str, dict[Any, Any]] = deepcopy(
                     self.get_results()
                 )
                 self._RuntimeResults = self.__setup_RuntimeResults__()

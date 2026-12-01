@@ -1,5 +1,6 @@
 ## Dependencies:
-from typing import Any, Callable, Dict, List, NoReturn, Optional
+from collections.abc import Callable
+from typing import Any, NoReturn
 
 import ray
 
@@ -8,9 +9,9 @@ import ray.remote_function
 
 # context aware progress bar
 # detect jupyter notebook
-from IPython import get_ipython
-
 try:
+    from IPython import get_ipython
+
     ipy_str = str(type(get_ipython()))
     if "zmqshell" in ipy_str:
         from tqdm.notebook import tqdm
@@ -30,26 +31,27 @@ class Scheduler:
             DEBUG (bool, optional): Debug flag; Changes verbostiy. Defaults to False.
         """
         self._DEBUG = DEBUG
-        
+
     ## DEBUG Property and Setter
     # currently a placeholder
     @property
     def DEBUG(self) -> bool:
         return self._DEBUG
+
     @DEBUG.setter
     def DEBUG(self, value: bool):
         if not isinstance(value, bool):
-            raise ValueError("DEBUG must be a boolean value.")
+            raise TypeError("DEBUG must be a boolean value.")
         self._DEBUG = value
 
     def compose_scheduler(
         self,
         worker: ray.remote_function.RemoteFunction,
-        data_ref: Dict[int, ray.ObjectRef],
-        schedule: List[Any],
-        coreLogic: Optional[Callable] = None,
+        data_ref: dict[int, ray.ObjectRef],
+        schedule: list[Any],
+        coreLogic: Callable | None = None,
         verbose: bool = True,
-    ) -> Dict[ray.ObjectRef, int]:
+    ) -> dict[ray.ObjectRef, int]:
         """Verbose scheduler that handles remote task execution.
 
         Args:
@@ -91,10 +93,10 @@ class Scheduler:
     def verbose(
         self,
         worker: ray.remote_function.RemoteFunction,
-        data_ref: Dict[int, ray.ObjectRef],
-        schedule: List[Any],
-        coreLogic: Optional[Callable],
-    ) -> Dict[ray.ObjectRef, int]:
+        data_ref: dict[int, ray.ObjectRef],
+        schedule: list[Any],
+        coreLogic: Callable | None,
+    ) -> dict[ray.ObjectRef, int]:
         """Verbose scheduler that handles remote task execution.
 
         Args:
@@ -113,10 +115,10 @@ class Scheduler:
     def silent(
         self,
         worker: ray.remote_function.RemoteFunction,
-        data_ref: Dict[int, ray.ObjectRef],
-        schedule: List,
-        coreLogic: Optional[Callable],
-    ) -> Dict[ray.ObjectRef, int]:
+        data_ref: dict[int, ray.ObjectRef],
+        schedule: list,
+        coreLogic: Callable | None,
+    ) -> dict[ray.ObjectRef, int]:
         """Silent scheduler that handles remote task execution.
 
         Args:
