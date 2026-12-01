@@ -2,7 +2,7 @@
         <html>
         <head>
             <meta charset="UTF-8">
-            <title>Get Started</title>
+            <title>ezray</title>
             <style>
 /* From extension vscode.github */
 /*---------------------------------------------------------------------------------------------
@@ -139,67 +139,398 @@
         </head>
         <body class="vscode-body vscode-light">
             <span id="markdown-mermaid" aria-hidden="true" data-config="{&quot;darkModeTheme&quot;:&quot;vscode&quot;,&quot;lightModeTheme&quot;:&quot;vscode&quot;,&quot;maxTextSize&quot;:50000,&quot;clickDrag&quot;:&quot;alt&quot;,&quot;showControls&quot;:&quot;onHoverOrFocus&quot;,&quot;resizable&quot;:true,&quot;maxHeight&quot;:&quot;&quot;}"></span>
-				<h1 id="get-started">Get Started</h1>
-<pre><code class="language-powershell">pip install ezray
+				<h1 id="ezray">ezray</h1>
+<p><strong>Run Python tasks in parallel with Ray, while keeping inputs and results linked by ID.</strong></p>
+<p>ezray (formerly ezRay) wraps <a href="https://www.ray.io/">Ray</a> in a small task-execution
+interface. Supply a function and a dictionary of jobs, then run all pending jobs
+or select a subset. The tool manages submission, progress reporting, result
+retrieval, and an in-memory archive between runs.</p>
+<p>It is useful for independent simulations, repeated analyses, and parameter
+sweeps where each job can run separately. Ordinary Python functions are wrapped
+as Ray tasks automatically; existing Ray remote functions are also supported,
+with a different input convention explained below.</p>
+<p><a href="https://www.python.org/"><img src="https://img.shields.io/badge/python-3.12%2B-blue" alt="Python 3.12+"></a>
+<a href="https://pypi.org/project/ezray/"><img src="https://img.shields.io/pypi/v/ezray" alt="PyPI"></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-blue" alt="License: Apache 2.0"></a></p>
+<p><a href="#installation">Installation</a> · <a href="#quick-start">Quick start</a> ·
+<a href="#inputs-and-results">Inputs and results</a> · <a href="#execution-patterns">Execution patterns</a> ·
+<a href="#configuration">Configuration</a> · <a href="#development">Development</a> ·
+<a href="#citation">Citation</a> · <a href="#license">License</a></p>
+<h2 id="installation">Installation</h2>
+<p><strong>Use Python 3.12 for the repository workflow.</strong> The project records its
+development interpreter in <code>.python-version</code> and pins <code>ray[default]</code> to
+<strong>2.42.1</strong>. The package metadata specifies <code>&gt;3.10</code>, but that does not guarantee
+that the pinned Ray release has wheels for every newer Python version.</p>
+<h3 id="install-a-release">Install a release</h3>
+<pre><code class="language-sh">python -m pip install ezray
 </code></pre>
-<h1 id="quick-start-guide">Quick Start Guide</h1>
+<p>For an existing uv project:</p>
+<pre><code class="language-sh">uv add ezray
+</code></pre>
+<h3 id="install-from-source-with-uv">Install from source with uv</h3>
+<p>Install <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a>, then run:</p>
+<pre><code class="language-sh">git <span class="hljs-built_in">clone</span> https://github.com/Zatyrus/ezray.git
+<span class="hljs-built_in">cd</span> ezray
+uv <span class="hljs-built_in">sync</span> --locked
+</code></pre>
+<p>This creates <code>.venv</code>, installs ezray in editable mode, and installs the default
+development group using <code>uv.lock</code>. uv can obtain the pinned Python interpreter
+if necessary. Run commands with <code>uv run</code>; manual environment activation is not
+required.</p>
+<p>Check the import without starting Ray:</p>
+<pre><code class="language-sh">uv run --locked python -c <span class="hljs-string">&quot;from ezray import MultiCoreExecutionTool; print(&#x27;ezray is ready&#x27;)&quot;</span>
+</code></pre>
+<h2 id="quick-start">Quick start</h2>
+<p>Run the following <a href="/examples/readme_example.py">example</a> with:</p>
+<pre><code class="language-sh">uv run --locked python examples/readme_example.py
+</code></pre>
+<h3 id="example">Example</h3>
 <pre><code class="language-python"><span class="hljs-keyword">from</span> ezray <span class="hljs-keyword">import</span> MultiCoreExecutionTool
-<span class="hljs-keyword">import</span> ray
-
-<span class="hljs-comment"># configure ezray</span>
-instance_metadata: <span class="hljs-built_in">dict</span> = {
-    <span class="hljs-string">&quot;num_cpus&quot;</span>: <span class="hljs-number">4</span>,  <span class="hljs-comment"># number of cpus to use</span>
-    <span class="hljs-string">&quot;num_gpus&quot;</span>: <span class="hljs-number">0</span>,  <span class="hljs-comment"># number of gpus to use</span>
-    <span class="hljs-string">&quot;address&quot;</span>: <span class="hljs-literal">None</span>,  <span class="hljs-comment"># remote cluster address. None for local.</span>
-}
-
-<span class="hljs-comment"># setup ezray</span>
-MultiCore = MultiCoreExecutionTool(instance_metadata=instance_metadata)
-
-<span class="hljs-comment"># launch ray dashboard (optional)</span>
-MultiCore.launch_dashboard()
 
 
-<span class="hljs-comment"># define any task</span>
-<span class="hljs-keyword">def</span> <span class="hljs-title function_">do_something</span>(<span class="hljs-params">foo: <span class="hljs-built_in">int</span>, bar: <span class="hljs-built_in">int</span></span>) -&gt; <span class="hljs-built_in">int</span>:
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">add</span>(<span class="hljs-params">foo: <span class="hljs-built_in">int</span>, bar: <span class="hljs-built_in">int</span></span>) -&gt; <span class="hljs-built_in">int</span>:
     <span class="hljs-keyword">return</span> foo + bar
 
 
-<span class="hljs-comment"># or use a ray.remote object</span>
-<span class="hljs-meta">@ray.remote</span>
-<span class="hljs-keyword">def</span> <span class="hljs-title function_">do_something_remote</span>(<span class="hljs-params">foo: <span class="hljs-built_in">int</span>, bar: <span class="hljs-built_in">int</span></span>) -&gt; <span class="hljs-built_in">int</span>:
-    <span class="hljs-keyword">return</span> foo - bar
+data = {
+    <span class="hljs-string">&quot;sample-a&quot;</span>: {<span class="hljs-string">&quot;foo&quot;</span>: <span class="hljs-number">0</span>, <span class="hljs-string">&quot;bar&quot;</span>: <span class="hljs-number">1</span>},
+    <span class="hljs-string">&quot;sample-b&quot;</span>: {<span class="hljs-string">&quot;foo&quot;</span>: <span class="hljs-number">1</span>, <span class="hljs-string">&quot;bar&quot;</span>: <span class="hljs-number">2</span>},
+    <span class="hljs-string">&quot;sample-c&quot;</span>: {<span class="hljs-string">&quot;foo&quot;</span>: <span class="hljs-number">2</span>, <span class="hljs-string">&quot;bar&quot;</span>: <span class="hljs-number">3</span>},
+}
 
+<span class="hljs-keyword">if</span> __name__ == <span class="hljs-string">&quot;__main__&quot;</span>:
+    executor = MultiCoreExecutionTool(
+        data,
+        instance_metadata={
+            <span class="hljs-string">&quot;num_cpus&quot;</span>: <span class="hljs-number">2</span>,
+            <span class="hljs-string">&quot;num_gpus&quot;</span>: <span class="hljs-number">0</span>,
+            <span class="hljs-string">&quot;address&quot;</span>: <span class="hljs-literal">None</span>,
+            <span class="hljs-string">&quot;include_dashboard&quot;</span>: <span class="hljs-literal">False</span>,
+        },
+        task_metadata={<span class="hljs-string">&quot;num_cpus&quot;</span>: <span class="hljs-number">1</span>, <span class="hljs-string">&quot;num_gpus&quot;</span>: <span class="hljs-number">0</span>, <span class="hljs-string">&quot;num_returns&quot;</span>: <span class="hljs-number">1</span>},
+        silent=<span class="hljs-literal">True</span>,
+    )
+    <span class="hljs-keyword">try</span>:
+        <span class="hljs-keyword">if</span> executor.run(add) <span class="hljs-keyword">is</span> <span class="hljs-literal">False</span>:
+            <span class="hljs-keyword">raise</span> RuntimeError(<span class="hljs-string">&quot;Task submission or execution did not complete.&quot;</span>)
 
-<span class="hljs-comment"># prepare your data in a dictionary. They keys work as identifiers, while the values should be dictionaries matching the function signature.</span>
-data = {<span class="hljs-number">1</span>: {<span class="hljs-string">&quot;foo&quot;</span>: <span class="hljs-number">0</span>, <span class="hljs-string">&quot;bar&quot;</span>: <span class="hljs-number">1</span>}, <span class="hljs-number">2</span>: {<span class="hljs-string">&quot;foo&quot;</span>: <span class="hljs-number">1</span>, <span class="hljs-string">&quot;bar&quot;</span>: <span class="hljs-number">2</span>}, <span class="hljs-number">3</span>: {<span class="hljs-string">&quot;foo&quot;</span>: <span class="hljs-number">2</span>, <span class="hljs-string">&quot;bar&quot;</span>: <span class="hljs-number">3</span>}}
+        records = executor.get_results()
+        <span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> records <span class="hljs-keyword">or</span> <span class="hljs-built_in">any</span>(row[<span class="hljs-string">&quot;status&quot;</span>] != <span class="hljs-string">&quot;retrieved&quot;</span> <span class="hljs-keyword">for</span> row <span class="hljs-keyword">in</span> records.values()):
+            <span class="hljs-keyword">raise</span> RuntimeError(<span class="hljs-string">&quot;Some task results could not be retrieved.&quot;</span>)
 
-<span class="hljs-comment"># pass the data to ezray</span>
-MultiCore.update_data(data)
-
-<span class="hljs-comment"># run the task</span>
-MultiCore.run(do_something)
-
-<span class="hljs-comment"># get the results</span>
-results_first_task = MultiCore.get_results()
-
-<span class="hljs-comment">## prepare for the next run</span>
-<span class="hljs-comment"># this will automaticall archive current results</span>
-<span class="hljs-comment"># alternatively you can use MultiCore.archive_results()</span>
-MultiCore.<span class="hljs-built_in">next</span>()
-
-<span class="hljs-comment"># run a second task</span>
-MultiCore.run(do_something_remote)
-
-<span class="hljs-comment"># get current results</span>
-results_second_task = MultiCore.get_results()
-
-<span class="hljs-comment"># get the archived results</span>
-archive = MultiCore.get_archive()
+        values = {job_id: row[<span class="hljs-string">&quot;result&quot;</span>] <span class="hljs-keyword">for</span> job_id, row <span class="hljs-keyword">in</span> records.items()}
+        <span class="hljs-built_in">print</span>(values)
+    <span class="hljs-keyword">finally</span>:
+        executor.shutdown()
 </code></pre>
-<h2 id="documentation">Documentation</h2>
-<p>Pending, sry. No time.
-However, check out the sandbox in the examples folder or the docstrings in the code.</p>
+<p>The job-to-result mapping is:</p>
+<pre><code class="language-text">{&#x27;sample-a&#x27;: 1, &#x27;sample-b&#x27;: 3, &#x27;sample-c&#x27;: 5}
+</code></pre>
+<p>Construction initializes Ray and places input dictionaries in Ray's object
+store. <code>run()</code> submits pending jobs and waits for their object references to
+become ready. <code>get_results()</code> retrieves their values. Keep shutdown in a
+<code>finally</code> block, and use the main guard in executable scripts.</p>
+<p>The example advertises two logical CPUs to the local Ray runtime and requests
+one per task. Use values appropriate to your machine. Tiny arithmetic tasks
+illustrate the interface; their scheduling overhead will usually outweigh any
+parallel speedup.</p>
+<h2 id="inputs-and-results">Inputs and results</h2>
+<p>The outer data dictionary maps unique, hashable job IDs to input dictionaries.
+For ordinary functions, inner keys must be strings matching the function's
+keyword parameters. Functions, inputs, and returned values must be serializable
+by Ray; avoid passing open files or other process-local resources.</p>
+<table>
+<thead>
+<tr>
+<th>Worker type</th>
+<th>How ezray calls it</th>
+<th>Expected signature</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ordinary Python function</td>
+<td><code>function(**input_dictionary)</code> inside a Ray wrapper</td>
+<td><code>def add(foo, bar): ...</code></td>
+</tr>
+<tr>
+<td>Ray remote function</td>
+<td><code>function.remote(input_dictionary)</code></td>
+<td><code>def remote_task(payload): ...</code> under <code>@ray.remote</code></td>
+</tr>
+</tbody>
+</table>
+<p>In normal mode, <code>run()</code> returns a Boolean, <strong>not the computed values</strong>.
+<code>get_results()</code> returns records such as:</p>
+<pre><code class="language-python">{
+    <span class="hljs-string">&quot;sample-a&quot;</span>: {<span class="hljs-string">&quot;result&quot;</span>: <span class="hljs-number">1</span>, <span class="hljs-string">&quot;status&quot;</span>: <span class="hljs-string">&quot;retrieved&quot;</span>},
+    <span class="hljs-string">&quot;sample-b&quot;</span>: {<span class="hljs-string">&quot;result&quot;</span>: <span class="hljs-number">3</span>, <span class="hljs-string">&quot;status&quot;</span>: <span class="hljs-string">&quot;retrieved&quot;</span>},
+    <span class="hljs-string">&quot;sample-c&quot;</span>: {<span class="hljs-string">&quot;result&quot;</span>: <span class="hljs-number">5</span>, <span class="hljs-string">&quot;status&quot;</span>: <span class="hljs-string">&quot;retrieved&quot;</span>},
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pending</code></td>
+<td>The job has not been processed in the current run</td>
+</tr>
+<tr>
+<td><code>completed</code></td>
+<td>An object reference is ready; the stored result can still be a Ray reference</td>
+</tr>
+<tr>
+<td><code>retrieved</code></td>
+<td>The returned value has been fetched into the driver process</td>
+</tr>
+<tr>
+<td><code>archived</code></td>
+<td>A completed or retrieved record has been moved into the archive</td>
+</tr>
+<tr>
+<td><code>no result</code></td>
+<td>A pending record was archived without a result</td>
+</tr>
+</tbody>
+</table>
+<p>A ready object reference can represent a worker exception. Therefore, a <code>True</code>
+return from <code>run()</code> alone is not proof that every task succeeded. Inspect the
+retrieved records, as in the quick start. Some errors are printed and converted
+to <code>False</code>, and retrieval can leave a mixture of retrieved values and unresolved
+references.</p>
+<h2 id="execution-patterns">Execution patterns</h2>
+<p>The following snippets are alternatives for the <strong>body of the quick start's
+<code>try</code> block</strong>. Each starts with the newly constructed executor and the same
+<code>data</code>; retain the surrounding <code>finally</code> block to shut down Ray.</p>
+<h3 id="use-an-existing-ray-remote-function">Use an existing Ray remote function</h3>
+<pre><code class="language-python"><span class="hljs-keyword">import</span> ray
+
+
+<span class="hljs-meta">@ray.remote(<span class="hljs-params">num_cpus=<span class="hljs-number">1</span>, num_gpus=<span class="hljs-number">0</span>, num_returns=<span class="hljs-number">1</span></span>)</span>
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">subtract_remote</span>(<span class="hljs-params">payload</span>):
+    <span class="hljs-keyword">return</span> payload[<span class="hljs-string">&quot;foo&quot;</span>] - payload[<span class="hljs-string">&quot;bar&quot;</span>]
+
+
+<span class="hljs-keyword">if</span> executor.run(subtract_remote) <span class="hljs-keyword">is</span> <span class="hljs-literal">False</span>:
+    <span class="hljs-keyword">raise</span> RuntimeError(<span class="hljs-string">&quot;Remote execution failed.&quot;</span>)
+remote_results = executor.get_results()
+<span class="hljs-built_in">print</span>(remote_results)
+</code></pre>
+<p>Each result is <code>-1</code>. The remote function accepts <strong>one dictionary</strong>, not separate
+<code>foo</code> and <code>bar</code> arguments. Resource options for an existing remote function come
+from its Ray decorator or <code>.options()</code> settings; ezray's <code>task_metadata</code> configures
+the wrapper it creates for ordinary functions.</p>
+<h3 id="run-a-subset-then-finish-the-remaining-jobs">Run a subset, then finish the remaining jobs</h3>
+<pre><code class="language-python"><span class="hljs-keyword">if</span> executor.batch(add, runIDs=[<span class="hljs-string">&quot;sample-a&quot;</span>, <span class="hljs-string">&quot;sample-c&quot;</span>]) <span class="hljs-keyword">is</span> <span class="hljs-literal">False</span>:
+    <span class="hljs-keyword">raise</span> RuntimeError(<span class="hljs-string">&quot;Batch execution failed.&quot;</span>)
+partial_results = executor.get_results()
+<span class="hljs-built_in">print</span>(partial_results)
+
+<span class="hljs-keyword">if</span> executor.run(add) <span class="hljs-keyword">is</span> <span class="hljs-literal">False</span>:
+    <span class="hljs-keyword">raise</span> RuntimeError(<span class="hljs-string">&quot;Execution of remaining jobs failed.&quot;</span>)
+all_results = executor.get_results()
+<span class="hljs-built_in">print</span>(all_results)
+</code></pre>
+<p>After the batch, <code>sample-b</code> remains pending. <code>run()</code> processes only pending jobs,
+so it completes that job without rerunning the others. Prefer explicit lists of
+IDs. An integer <code>runIDs</code> means a count of pending jobs, not an integer job ID;
+the current count validation also rejects a count equal to the full input size.
+Use <code>run()</code> or <code>runIDs=&quot;all&quot;</code> to process everything pending.</p>
+<h3 id="reuse-inputs-for-another-calculation">Reuse inputs for another calculation</h3>
+<pre><code class="language-python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">multiply</span>(<span class="hljs-params">foo, bar</span>):
+    <span class="hljs-keyword">return</span> foo * bar
+
+
+<span class="hljs-keyword">if</span> executor.run(add) <span class="hljs-keyword">is</span> <span class="hljs-literal">False</span>:
+    <span class="hljs-keyword">raise</span> RuntimeError(<span class="hljs-string">&quot;First calculation failed.&quot;</span>)
+first_results = executor.get_results()
+
+<span class="hljs-keyword">if</span> executor.<span class="hljs-built_in">next</span>() <span class="hljs-keyword">is</span> <span class="hljs-literal">False</span>:
+    <span class="hljs-keyword">raise</span> RuntimeError(<span class="hljs-string">&quot;Could not prepare the next calculation.&quot;</span>)
+
+<span class="hljs-keyword">if</span> executor.run(multiply) <span class="hljs-keyword">is</span> <span class="hljs-literal">False</span>:
+    <span class="hljs-keyword">raise</span> RuntimeError(<span class="hljs-string">&quot;Second calculation failed.&quot;</span>)
+second_results = executor.get_results()
+archive = executor.get_archive()
+
+<span class="hljs-built_in">print</span>(first_results)
+<span class="hljs-built_in">print</span>(second_results)
+<span class="hljs-built_in">print</span>(archive)
+</code></pre>
+<p>With the defaults, <code>next()</code> archives current records and marks all inputs pending
+again. Retrieve results before advancing so the archive contains values rather
+than unresolved references. <code>update_data(new_data)</code> replaces the inputs and can
+also archive previous records when automatic archiving is enabled.</p>
+<p>The archive is an in-memory dictionary keyed by timestamps, not persistent
+storage. Current keys have one-second resolution, so multiple archives created
+within a second can overwrite each other. Keep returned result snapshots and
+save important results explicitly rather than relying on the archive as a log.</p>
+<h3 id="return-results-directly-with-singleshot">Return results directly with SingleShot</h3>
+<pre><code class="language-python">executor.SingleShot = <span class="hljs-literal">True</span>
+records = executor.run(add)
+<span class="hljs-keyword">if</span> records <span class="hljs-keyword">is</span> <span class="hljs-literal">False</span>:
+    <span class="hljs-keyword">raise</span> RuntimeError(<span class="hljs-string">&quot;SingleShot execution failed.&quot;</span>)
+<span class="hljs-built_in">print</span>(records)
+</code></pre>
+<p><code>SingleShot=True</code> makes <code>run()</code> return the result-record dictionary and resets
+the current jobs to pending for reuse. It disables automatic archiving and
+enables automatic continuation. Save the returned dictionary; a subsequent
+<code>get_results()</code> no longer refers to that completed run. Inspect statuses here
+too, because retrieval failures are not necessarily represented by <code>False</code>.</p>
+<h2 id="configuration">Configuration</h2>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>instance_metadata</code></td>
+<td>Arguments for Ray initialization, including local CPU/GPU capacity and dashboard configuration</td>
+</tr>
+<tr>
+<td><code>task_metadata</code></td>
+<td>Ray remote options for ordinary-function wrappers; explicitly use <code>num_returns=1</code></td>
+</tr>
+<tr>
+<td><code>AutoArchive=True</code></td>
+<td>Archive records when advancing runs or replacing processed data</td>
+</tr>
+<tr>
+<td><code>AutoContinue=False</code></td>
+<td>Leave results available after a normal run until you advance explicitly</td>
+</tr>
+<tr>
+<td><code>SingleShot=False</code></td>
+<td>Use the normal run/retrieve/advance workflow</td>
+</tr>
+<tr>
+<td><code>AutoLaunchDashboard=False</code></td>
+<td>Do not automatically open the dashboard in a browser</td>
+</tr>
+<tr>
+<td><code>silent=False</code></td>
+<td>Show scheduling and resource progress; <code>True</code> reduces output but does not suppress every message</td>
+</tr>
+<tr>
+<td><code>DEBUG=False</code></td>
+<td>Enable additional diagnostics when set to <code>True</code></td>
+</tr>
+</tbody>
+</table>
+<p>Supply complete <code>instance_metadata</code> and <code>task_metadata</code> dictionaries when
+overriding them: nested defaults are replaced, not recursively merged. Include
+<code>num_cpus</code> and <code>num_gpus</code> in both. Return one Python object per job; a tuple or
+dictionary can hold several values within that single result.</p>
+<p>CPU and GPU declarations control Ray scheduling. They do not automatically
+parallelize a function internally or turn CPU code into GPU code. Make sure a
+task's resource request fits the runtime's capacity.</p>
+<h3 id="dashboard-and-runtime-ownership">Dashboard and runtime ownership</h3>
+<p>To enable the dashboard, change <code>include_dashboard</code> to <code>True</code> in the constructor's
+<code>instance_metadata</code>. After construction, <code>executor.launch_dashboard()</code> opens
+its URL in a browser. This requires an accessible Ray dashboard and a suitable
+browser environment.</p>
+<p>Use one executor to manage a local Ray session. Construction detects an existing
+Ray initialization and skips creating a new runtime; it does not apply the new
+initialization settings in that case. <code>shutdown()</code> calls <code>ray.shutdown()</code> for
+the current driver, so it affects other Ray work sharing that driver.</p>
+<p>Ray supports cluster connections through <code>address</code>, but ezray's current metadata
+checks assume local CPU/GPU fields. The local examples here should not be treated
+as a validated remote-cluster configuration. Consult the
+<a href="https://docs.ray.io/en/releases-2.42.1/ray-core/api/doc/ray.init.html">Ray initialization reference</a>
+before adapting the runtime setup.</p>
+<h2 id="notebook-example">Notebook example</h2>
+<p>The <a href="examples/sandbox.ipynb">sandbox notebook</a> explores metadata, remote and
+ordinary functions, SingleShot mode, batches, and archives.</p>
+<p>From the source checkout, launch JupyterLab with:</p>
+<pre><code class="language-sh">uv run --locked --group notebook --with jupyterlab jupyter lab examples/sandbox.ipynb
+</code></pre>
+<p>The notebook group provides the kernel and widgets. <code>--with jupyterlab</code> supplies
+the notebook application for this command without adding it to the project.
+In an editor, select the kernel associated with <code>.venv</code>. Shut down the executor
+before rerunning initialization cells or changing runtime settings.</p>
+<h2 id="repository-structure">Repository structure</h2>
+<table>
+<thead>
+<tr>
+<th>Location</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>src/ezray/ezray.py</code></td>
+<td>Public executor, runtime configuration, results, and archives</td>
+</tr>
+<tr>
+<td><code>src/ezray/scheduler.py</code></td>
+<td>Task submission and job-ID mapping</td>
+</tr>
+<tr>
+<td><code>src/ezray/listener.py</code></td>
+<td>Waiting for ready references and progress reporting</td>
+</tr>
+<tr>
+<td><code>examples/sandbox.ipynb</code></td>
+<td>Interactive usage examples</td>
+</tr>
+</tbody>
+</table>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>What to check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ray fails to initialize or the dashboard is not accessible</td>
+<td>Use Python 3.12 and the pinned Ray version (see <code>pyproject.toml</code>)</td>
+</tr>
+<tr>
+<td>Ordinary function reports unexpected keywords</td>
+<td>Match the inner input-dictionary keys to the function signature</td>
+</tr>
+<tr>
+<td>Remote function reports missing arguments</td>
+<td>Accept one input dictionary in the remote worker</td>
+</tr>
+<tr>
+<td>Jobs remain pending</td>
+<td>Check resource capacity and per-task requests; metadata warnings do not reliably stop initialization</td>
+</tr>
+<tr>
+<td><code>run()</code> succeeds but results are not retrieved</td>
+<td>Inspect worker errors and result statuses; ready references can contain exceptions</td>
+</tr>
+<tr>
+<td>Another run does no work</td>
+<td>Call <code>next()</code> to reset processed jobs, or <code>update_data()</code> to supply new inputs</td>
+</tr>
+<tr>
+<td>Earlier archive entries disappear</td>
+<td>Avoid relying on second-resolution timestamp keys for rapid successive runs</td>
+</tr>
+</tbody>
+</table>
+<p>Report bugs through <a href="https://github.com/Zatyrus/ezray/issues">GitHub issues</a>, with
+a small reproducer, Python/Ray versions, runtime and task metadata, and the
+printed error or worker traceback. Pull requests are welcome.</p>
+<h2 id="citation">Citation</h2>
+<p>If you use ezray in research, cite it using <a href="CITATION.cff">CITATION.cff</a> or GitHub's
+<strong>Cite this repository</strong> feature. Record the package version or commit used in
+your work; the citation file may describe an earlier release.</p>
+<h2 id="license">License</h2>
+<p>ezray is licensed under the <a href="LICENSE">Apache License 2.0</a>.</p>
 
             
             
