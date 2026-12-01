@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+        <html>
+        <head>
+            <meta charset="UTF-8">
+            <title>Get Started</title>
+            <style>
+/* From extension vscode.github */
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) Microsoft Corporation. All rights reserved.
+ *  Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+.vscode-dark img[src$=\#gh-light-mode-only],
+.vscode-light img[src$=\#gh-dark-mode-only],
+.vscode-high-contrast:not(.vscode-high-contrast-light) img[src$=\#gh-light-mode-only],
+.vscode-high-contrast-light img[src$=\#gh-dark-mode-only] {
+	display: none;
+}
+
+</style>
+            
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/Microsoft/vscode/extensions/markdown-language-features/media/markdown.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/Microsoft/vscode/extensions/markdown-language-features/media/highlight.css">
+<style>
+            body {
+                font-family: -apple-system, BlinkMacSystemFont, 'Segoe WPC', 'Segoe UI', system-ui, 'Ubuntu', 'Droid Sans', sans-serif;
+                font-size: 14px;
+                line-height: 1.6;
+            }
+        </style>
+        <style>
+.task-list-item {
+    list-style-type: none;
+}
+
+.task-list-item-checkbox {
+    margin-left: -20px;
+    vertical-align: middle;
+    pointer-events: none;
+}
+</style>
+<style>
+:root {
+  --color-note: #0969da;
+  --color-tip: #1a7f37;
+  --color-warning: #9a6700;
+  --color-severe: #bc4c00;
+  --color-caution: #d1242f;
+  --color-important: #8250df;
+}
+
+</style>
+<style>
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-note: #2f81f7;
+    --color-tip: #3fb950;
+    --color-warning: #d29922;
+    --color-severe: #db6d28;
+    --color-caution: #f85149;
+    --color-important: #a371f7;
+  }
+}
+
+</style>
+<style>
+.markdown-alert {
+  padding: 0.5rem 1rem;
+  margin-bottom: 16px;
+  color: inherit;
+  border-left: .25em solid #888;
+}
+
+.markdown-alert>:first-child {
+  margin-top: 0
+}
+
+.markdown-alert>:last-child {
+  margin-bottom: 0
+}
+
+.markdown-alert .markdown-alert-title {
+  display: flex;
+  font-weight: 500;
+  align-items: center;
+  line-height: 1
+}
+
+.markdown-alert .markdown-alert-title .octicon {
+  margin-right: 0.5rem;
+  display: inline-block;
+  overflow: visible !important;
+  vertical-align: text-bottom;
+  fill: currentColor;
+}
+
+.markdown-alert.markdown-alert-note {
+  border-left-color: var(--color-note);
+}
+
+.markdown-alert.markdown-alert-note .markdown-alert-title {
+  color: var(--color-note);
+}
+
+.markdown-alert.markdown-alert-important {
+  border-left-color: var(--color-important);
+}
+
+.markdown-alert.markdown-alert-important .markdown-alert-title {
+  color: var(--color-important);
+}
+
+.markdown-alert.markdown-alert-warning {
+  border-left-color: var(--color-warning);
+}
+
+.markdown-alert.markdown-alert-warning .markdown-alert-title {
+  color: var(--color-warning);
+}
+
+.markdown-alert.markdown-alert-tip {
+  border-left-color: var(--color-tip);
+}
+
+.markdown-alert.markdown-alert-tip .markdown-alert-title {
+  color: var(--color-tip);
+}
+
+.markdown-alert.markdown-alert-caution {
+  border-left-color: var(--color-caution);
+}
+
+.markdown-alert.markdown-alert-caution .markdown-alert-title {
+  color: var(--color-caution);
+}
+
+</style>
+        
+        </head>
+        <body class="vscode-body vscode-light">
+            <h1 id="get-started">Get Started</h1>
+<pre><code class="language-powershell">pip install ezRay
+</code></pre>
+<h1 id="quick-start-guide">Quick Start Guide</h1>
+<pre><code class="language-python"><span class="hljs-keyword">from</span> ezRay <span class="hljs-keyword">import</span> MultiCoreExecutionTool
+<span class="hljs-keyword">import</span> ray
+
+<span class="hljs-comment"># configure ezRay</span>
+instance_metadata:<span class="hljs-built_in">dict</span> = {
+    <span class="hljs-string">&#x27;num_cpus&#x27;</span>: <span class="hljs-number">4</span>,              <span class="hljs-comment"># number of cpus to use</span>
+    <span class="hljs-string">&#x27;num_gpus&#x27;</span>: <span class="hljs-number">0</span>,              <span class="hljs-comment"># number of gpus to use</span>
+    <span class="hljs-string">&#x27;address&#x27;</span>: <span class="hljs-literal">None</span>,            <span class="hljs-comment"># remote cluster address. None for local.</span>
+    }
+
+<span class="hljs-comment"># setup ezRay</span>
+MultiCore = MultiCoreExecutionTool(instance_metadata = instance_metadata)
+
+<span class="hljs-comment"># launch ray dashboard (optional)</span>
+MultiCore.launch_dashboard()
+
+<span class="hljs-comment"># define any task</span>
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">do_something</span>(<span class="hljs-params">foo:<span class="hljs-built_in">int</span>, bar:<span class="hljs-built_in">int</span></span>) -&gt; <span class="hljs-built_in">int</span>:
+    <span class="hljs-keyword">return</span> foo + bar
+
+<span class="hljs-comment"># or use a ray.remote object</span>
+<span class="hljs-meta">@ray.remote</span>
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">do_something_remote</span>(<span class="hljs-params">foo:<span class="hljs-built_in">int</span>, bar:<span class="hljs-built_in">int</span></span>) -&gt; <span class="hljs-built_in">int</span>:
+    <span class="hljs-keyword">return</span> foo - bar
+
+<span class="hljs-comment"># prepare your data in a dictionary. They keys work as identifiers, while the values should be dictionaries matching the function signature.</span>
+data = {
+    <span class="hljs-number">1</span>:{<span class="hljs-string">&#x27;foo&#x27;</span> : <span class="hljs-number">0</span>, <span class="hljs-string">&#x27;bar&#x27;</span> : <span class="hljs-number">1</span>},
+    <span class="hljs-number">2</span>:{<span class="hljs-string">&#x27;foo&#x27;</span> : <span class="hljs-number">1</span>, <span class="hljs-string">&#x27;bar&#x27;</span> : <span class="hljs-number">2</span>},
+    <span class="hljs-number">3</span>:{<span class="hljs-string">&#x27;foo&#x27;</span> : <span class="hljs-number">2</span>, <span class="hljs-string">&#x27;bar&#x27;</span> : <span class="hljs-number">3</span>}
+    }
+
+<span class="hljs-comment"># pass the data to ezRay</span>
+MultiCore.update_data(data)
+
+<span class="hljs-comment"># run the task</span>
+MultiCore.run(do_something)
+
+<span class="hljs-comment"># get the results</span>
+results_first_task = MultiCore.get_results()
+
+<span class="hljs-comment">## prepare for the next run</span>
+<span class="hljs-comment"># this will automaticall archive current results</span>
+<span class="hljs-comment"># alternatively you can use MultiCore.archive_results()</span>
+MultiCore.<span class="hljs-built_in">next</span>()
+
+<span class="hljs-comment"># run a second task</span>
+MultiCore.run(do_something_remote)
+
+<span class="hljs-comment"># get current results</span>
+results_second_task = MultiCore.get_results()
+
+<span class="hljs-comment"># get the archived results</span>
+archive = MultiCore.get_archive()
+</code></pre>
+<h2 id="documentation">Documentation</h2>
+<p>Pending, sry. No time.
+However, check out the sandbox in the examples folder or the docstrings in the code.</p>
+
+            
+            
+        </body>
+        </html>
