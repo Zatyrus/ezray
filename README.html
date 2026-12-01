@@ -139,20 +139,20 @@
         </head>
         <body class="vscode-body vscode-light">
             <h1 id="get-started">Get Started</h1>
-<pre><code class="language-powershell">pip install ezRay
+<pre><code class="language-powershell">pip install ezray
 </code></pre>
 <h1 id="quick-start-guide">Quick Start Guide</h1>
-<pre><code class="language-python"><span class="hljs-keyword">from</span> ezRay <span class="hljs-keyword">import</span> MultiCoreExecutionTool
+<pre><code class="language-python"><span class="hljs-keyword">from</span> ezray <span class="hljs-keyword">import</span> MultiCoreExecutionTool
 <span class="hljs-keyword">import</span> ray
 
-<span class="hljs-comment"># configure ezRay</span>
+<span class="hljs-comment"># configure ezray</span>
 instance_metadata:<span class="hljs-built_in">dict</span> = {
     <span class="hljs-string">&#x27;num_cpus&#x27;</span>: <span class="hljs-number">4</span>,              <span class="hljs-comment"># number of cpus to use</span>
     <span class="hljs-string">&#x27;num_gpus&#x27;</span>: <span class="hljs-number">0</span>,              <span class="hljs-comment"># number of gpus to use</span>
     <span class="hljs-string">&#x27;address&#x27;</span>: <span class="hljs-literal">None</span>,            <span class="hljs-comment"># remote cluster address. None for local.</span>
     }
 
-<span class="hljs-comment"># setup ezRay</span>
+<span class="hljs-comment"># setup ezray</span>
 MultiCore = MultiCoreExecutionTool(instance_metadata = instance_metadata)
 
 <span class="hljs-comment"># launch ray dashboard (optional)</span>
@@ -174,7 +174,7 @@ data = {
     <span class="hljs-number">3</span>:{<span class="hljs-string">&#x27;foo&#x27;</span> : <span class="hljs-number">2</span>, <span class="hljs-string">&#x27;bar&#x27;</span> : <span class="hljs-number">3</span>}
     }
 
-<span class="hljs-comment"># pass the data to ezRay</span>
+<span class="hljs-comment"># pass the data to ezray</span>
 MultiCore.update_data(data)
 
 <span class="hljs-comment"># run the task</span>

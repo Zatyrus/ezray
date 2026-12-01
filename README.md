@@ -1,21 +1,21 @@
 # Get Started
 ```powershell
-pip install ezRay
+pip install ezray
 ```
 
 # Quick Start Guide
 ```python
-from ezRay import MultiCoreExecutionTool
+from ezray import MultiCoreExecutionTool
 import ray
 
-# configure ezRay
+# configure ezray
 instance_metadata:dict = {
     'num_cpus': 4,              # number of cpus to use
     'num_gpus': 0,              # number of gpus to use
     'address': None,            # remote cluster address. None for local.
     }
 
-# setup ezRay
+# setup ezray
 MultiCore = MultiCoreExecutionTool(instance_metadata = instance_metadata)
 
 # launch ray dashboard (optional)
@@ -37,7 +37,7 @@ data = {
     3:{'foo' : 2, 'bar' : 3}
     }
 
-# pass the data to ezRay
+# pass the data to ezray
 MultiCore.update_data(data)
 
 # run the task
